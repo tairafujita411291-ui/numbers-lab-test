@@ -2,38 +2,295 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>チャッピー ナンバーズ研究所</title>
 <style>
-body{background:#edf2f5;color:#183047;font-family:sans-serif;margin:0;padding:20px}
+*{box-sizing:border-box}
+body{background:#edf2f5;color:#183047;font-family:sans-serif;margin:0;padding:16px;max-width:800px;margin:auto}
 header{background:#183047;color:white;padding:24px;border-radius:18px}
-section{background:white;padding:20px;border-radius:18px;margin-top:18px}
-button{background:#167568;color:white;border:0;padding:14px;border-radius:10px;font-size:17px;width:100%}
-#result{font-size:24px;font-weight:bold;text-align:center;padding:20px}
-small{color:#789}
+section{background:white;padding:18px;border-radius:18px;margin-top:16px}
+h1{font-size:28px}
+h2{font-size:21px}
+button,input,select{font-size:16px;border-radius:9px;padding:11px}
+button{background:#167568;color:white;border:0;cursor:pointer}
+input,select{border:1px solid #bccbd4;background:#f5f7f8;color:#183047;max-width:100%}
+input[type=text],input[type=date]{width:100%}
+input[type=checkbox]{width:20px;height:20px}
+.digits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.digit{background:#e5ebef;color:#183047;font-size:20px}
+.active{background:#167568;color:white}
+.line{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.full{width:100%;margin-top:10px}
+.pick{font-size:30px;letter-spacing:8px;font-weight:bold;text-align:center;padding:10px;background:#edf2f5;margin:6px 0;border-radius:10px}
+small{color:#607787}
+.match{background:#d4edda;color:#176438}
+.near{background:#fff0bd;color:#855800}
+.miss{background:#e9edf0;color:#687681}
+.num{display:inline-block;padding:8px 12px;margin:2px;border-radius:7px;font-size:23px;font-weight:bold}
+.record{border-top:1px solid #ccd8df;padding:14px 0}
+.danger{background:#a34444}
 </style>
 </head>
 <body>
 <header>
-<small style="color:#9edbd0">商品開発版 Ver.0.2</small>
+<small style="color:#9edbd0">商品開発版 Ver.0.3</small>
 <h1>チャッピー<br>ナンバーズ研究所</h1>
 <p>予想する。組み立てる。検証する。</p>
 </header>
+
 <section>
-<h2>アプリ動作テスト</h2>
-<p>ボタンを押してください。</p>
-<button onclick="document.getElementById('result').textContent='動作テスト成功！'">
-動作確認スタート
-</button>
-<div id="result">確認待ち</div>
+<h2>カスタムランダムピック</h2>
+<label>種類</label>
+<select id="kind" onchange="setup()">
+<option value="4">ナンバーズ4</option>
+<option value="3">ナンバーズ3</option>
+<option value="2">ナンバーズミニ</option>
+</select>
+<div id="zones"></div>
+<div class="line">
+<label><input type="checkbox" id="single">シングル限定</label>
+</div>
+<label>選出数</label>
+<select id="count">
+<option>1</option>
+<option selected>3</option>
+<option>5</option>
+<option>10</option>
+<option>20</option>
+</select>
+<button class="full" onclick="generate()">ランダム選出</button>
+<div id="picks"></div>
+<small>指定候補から無作為に選出します。当せん確率を高める機能ではありません。</small>
 </section>
+
 <section>
-<h2>搭載予定の機能</h2>
-<p>・ナンバーズ3・4分析</p>
+<h2>予想記録</h2>
+<p>抽せん日</p>
+<input type="date" id="date">
+<p>予想番号（空白区切り）</p>
+<input type="text" id="prediction" placeholder="0123 4567 8901">
+<button class="full" onclick="save()">予想を保存</button>
+<p id="message"></p>
+<small>履歴はこのブラウザ内に保存します。</small>
+</section>
+
+<section>
+<h2>結果照合・ハズレ検証</h2>
+<p>抽せん日</p>
+<input type="date" id="resultDate">
+<p>当せん番号</p>
+<input type="text" id="winning" inputmode="numeric" placeholder="先頭の0も入力">
+<button class="full" onclick="check()">結果を照合</button>
+<div id="report"></div>
+<p><span class="num match">0</span>数字・桁一致</p>
+<p><span class="num near">0</span>数字一致・桁違い</p>
+<p><span class="num miss">0</span>数字不一致</p>
+</section>
+
+<section>
+<h2>予想履歴</h2>
+<div id="history"></div>
+</section>
+
+<section>
+<h2>今後の搭載予定</h2>
 <p>・オリジナル風車盤</p>
+<p>・各種データ分析</p>
 <p>・チャッピー閃きピック</p>
-<p>・カスタムランダム</p>
-<p>・予想記録と結果検証</p>
+<p>・詳細な検証機能</p>
 </section>
+
+<script>
+const $=id=>document.getElementById(id);
+const digits="0123456789".split("");
+let pools=[];
+let records=[];
+try{
+records=JSON.parse(localStorage.getItem("numbersLab03")||"[]");
+}catch(e){records=[]}
+function today(){
+const d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+$("date").value=today();
+$("resultDate").value=today();
+
+function setup(){
+const n=Number($("kind").value);
+pools=Array.from({length:n},()=>[...digits]);
+$("picks").textContent="";
+$("prediction").value="";
+$("report").textContent="";
+draw();
+}
+function draw(){
+const names=["千の位","百の位","十の位","一の位"].slice(4-pools.length);
+$("zones").innerHTML="";
+pools.forEach((pool,i)=>{
+const area=document.createElement("div");
+area.innerHTML="<h3>"+names[i]+"（"+pool.length+"候補）</h3>";
+const line=document.createElement("div");
+line.className="line";
+["全選択","全解除"].forEach((label,j)=>{
+const b=document.createElement("button");
+b.textContent=label;
+b.onclick=()=>{pools[i]=j?[]:[...digits];draw()};
+line.appendChild(b);
+});
+area.appendChild(line);
+const grid=document.createElement("div");
+grid.className="digits";
+digits.forEach(d=>{
+const b=document.createElement("button");
+b.className="digit "+(pool.includes(d)?"active":"");
+b.textContent=d;
+b.onclick=()=>{
+pools[i]=pool.includes(d)?pool.filter(x=>x!==d):[...pool,d];
+draw();
+};
+grid.appendChild(b);
+});
+area.appendChild(grid);
+$("zones").appendChild(area);
+});
+}
+function generate(){
+const all=[];
+function walk(s,i){
+if(i===pools.length){all.push(s);return}
+pools[i].forEach(d=>{
+if(!$("single").checked||!s.includes(d))walk(s+d,i+1);
+});
+}
+walk("",0);
+$("picks").textContent="";
+$("prediction").value="";
+if(!all.length){
+$("picks").textContent="条件に合う組み合わせがありません。";
+return;
+}
+for(let i=all.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[all[i],all[j]]=[all[j],all[i]];
+}
+const count=Number($("count").value);
+const chosen=all.slice(0,count);
+if(chosen.length<count){
+$("picks").textContent="選出可能な全"+chosen.length+"通りを表示します。";
+}
+chosen.forEach(s=>{
+const div=document.createElement("div");
+div.className="pick";
+div.textContent=s;
+$("picks").appendChild(div);
+});
+$("prediction").value=chosen.join(" ");
+}
+function persist(){
+try{
+localStorage.setItem("numbersLab03",JSON.stringify(records));
+return true;
+}catch(e){return false}
+}
+function save(){
+const n=Number($("kind").value);
+const values=[...new Set($("prediction").value.trim().split(/\s+/))];
+if(!$("date").value||!values.every(v=>v.length===n&&/^\d+$/.test(v))){
+$("message").textContent="日付と正しい桁数の番号を入力してください。";
+return;
+}
+records.unshift({date:$("date").value,n,values});
+if(!persist()){
+records.shift();
+$("message").textContent="保存できませんでした。";
+return;
+}
+$("message").textContent="予想を保存しました！";
+historyView();
+}
+function compare(p,w){
+const marks=Array(p.length).fill("miss");
+const remain=w.split("");
+for(let i=0;i<p.length;i++){
+if(p[i]===w[i]){
+marks[i]="match";
+remain[i]=null;
+}
+}
+for(let i=0;i<p.length;i++){
+if(marks[i]==="match")continue;
+const j=remain.indexOf(p[i]);
+if(j>=0){
+marks[i]="near";
+remain[j]=null;
+}
+}
+return marks;
+}
+function check(){
+const n=Number($("kind").value);
+const w=$("winning").value.trim();
+const report=$("report");
+report.textContent="";
+if(w.length!==n||!/^\d+$/.test(w)||!$("resultDate").value){
+report.textContent="日付と正しい桁数の当せん番号を入力してください。";
+return;
+}
+const list=records.filter(r=>r.date===$("resultDate").value&&r.n===n);
+if(!list.length){
+report.textContent="該当日の予想記録がありません。";
+return;
+}
+list.forEach(r=>r.values.forEach(p=>{
+const marks=compare(p,w);
+const div=document.createElement("div");
+div.className="record";
+p.split("").forEach((d,i)=>{
+const span=document.createElement("span");
+span.className="num "+marks[i];
+span.textContent=d;
+div.appendChild(span);
+});
+const exact=marks.filter(m=>m==="match").length;
+const near=marks.filter(m=>m==="near").length;
+const text=document.createElement("p");
+text.textContent=exact===n?"全桁一致！":
+"桁一致 "+exact+" / 桁違い "+near+" / 不一致 "+(n-exact-near);
+div.appendChild(text);
+report.appendChild(div);
+}));
+}
+function historyView(){
+$("history").textContent="";
+if(!records.length){
+$("history").textContent="まだ記録がありません。";
+return;
+}
+records.forEach((r,i)=>{
+const div=document.createElement("div");
+div.className="record";
+const p=document.createElement("p");
+p.textContent=r.date+" / "+(r.n===2?"ミニ":"ナンバーズ"+r.n);
+div.appendChild(p);
+const nums=document.createElement("p");
+nums.textContent=r.values.join(" / ");
+div.appendChild(nums);
+const b=document.createElement("button");
+b.className="danger";
+b.textContent="削除";
+b.onclick=()=>{
+if(confirm("この記録を削除しますか？")){
+const old=records.splice(i,1)[0];
+if(!persist()){records.splice(i,0,old);alert("削除できませんでした")}
+historyView();
+}
+};
+div.appendChild(b);
+$("history").appendChild(div);
+});
+}
+setup();
+historyView();
+</script>
 </body>
 </html>
