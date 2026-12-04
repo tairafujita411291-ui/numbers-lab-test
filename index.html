@@ -292,5 +292,60 @@ $("history").appendChild(div);
 setup();
 historyView();
 </script>
+<script>
+(function(){
+const panel=document.createElement("section");
+panel.innerHTML='<h2>風車盤</h2><p>数字をタップして候補を選択</p><div id="wheelArea"></div>';
+$("zones").before(panel);
+
+function wheels(){
+const area=$("wheelArea");
+area.textContent="";
+const names=["千の位","百の位","十の位","一の位"].slice(4-pools.length);
+pools.forEach((pool,i)=>{
+const title=document.createElement("h3");
+title.textContent=names[i];
+area.appendChild(title);
+const wheel=document.createElement("div");
+wheel.style.cssText="position:relative;width:220px;height:220px;margin:12px auto;border:2px solid #bccbd4;border-radius:50%;background:#edf2f5";
+digits.forEach((d,j)=>{
+const a=(j*36-90)*Math.PI/180;
+const b=document.createElement("button");
+b.textContent=d;
+b.className="digit "+(pool.includes(d)?"active":"");
+b.style.cssText="position:absolute;width:38px;height:38px;padding:0;border-radius:50%;left:"+(89+85*Math.cos(a))+"px;top:"+(89+85*Math.sin(a))+"px";
+b.onclick=()=>{
+pools[i]=pool.includes(d)?pool.filter(x=>x!==d):[...pool,d];
+draw();
+};
+wheel.appendChild(b);
+});
+area.appendChild(wheel);
+});
+}
+const oldDraw=draw;
+draw=function(){
+oldDraw();
+wheels();
+};
+const oldSave=save;
+save=function(){
+const n=Number($("kind").value);
+const values=[...new Set($("prediction").value.trim().split(/\s+/))];
+const exists=records.some(r=>
+r.date===$("date").value&&
+r.n===n&&
+JSON.stringify([...r.values].sort())===JSON.stringify([...values].sort())
+);
+if(exists){
+$("message").textContent="同じ予想は保存済みです。";
+return;
+}
+oldSave();
+};
+document.querySelector("header small").textContent="商品開発版 Ver.0.4";
+draw();
+})();
+</script>
 </body>
 </html>
