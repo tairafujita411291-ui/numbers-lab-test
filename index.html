@@ -529,5 +529,113 @@ colorRender();
 })();
 </script>
 
+<script>
+(function(){
+const panel=document.createElement("section");
+panel.style.cssText="background:white;color:#1c3045;padding:16px;margin:16px 0;border-radius:16px;";
+panel.innerHTML=`
+<h2>未出現・出現頻度分析</h2>
+<p id="freqKind"></p>
+<h3>直近10回の未出現数字</h3>
+<div id="freqMissing" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+<h3 id="freqTitle">数字別出現頻度</h3>
+<div id="freqBars"></div>
+<p style="font-size:12px;color:#666;">出現頻度は過去の集計結果です。</p>
+`;
+
+document.getElementById("colorTable").closest("section").before(panel);
+
+function freqRender(){
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("numbersLabData05")||"[]");
+}catch(e){data=[];}
+
+const n=Number(document.getElementById("colorKind").value);
+const count=Number(document.getElementById("labCount").value);
+const col=n===4?3:2;
+
+const missing=document.getElementById("freqMissing");
+const bars=document.getElementById("freqBars");
+
+missing.replaceChildren();
+bars.replaceChildren();
+
+document.getElementById("freqKind").textContent="ナンバーズ"+n;
+
+if(!data.length){
+missing.textContent="先にCSVを読み込んでください。";
+return;
+}
+
+function tally(rows){
+const result=Array(10).fill(0);
+rows.forEach(row=>{
+String(row[col]).split("").forEach(d=>{
+result[Number(d)]++;
+});
+});
+return result;
+}
+
+const recent=tally(data.slice(0,10));
+const counts=tally(data.slice(0,count));
+const max=Math.max(...counts,1);
+
+const missingDigits=recent.map((v,i)=>v===0?i:null).filter(v=>v!==null);
+
+if(!missingDigits.length){
+missing.textContent="全数字出現済み";
+}else{
+missingDigits.forEach(d=>{
+const b=document.createElement("span");
+b.textContent=d;
+b.style.cssText="background:#FFF0B3;color:#604B00;padding:10px 15px;border-radius:8px;font-size:20px;font-weight:bold;";
+missing.appendChild(b);
+});
+}
+
+document.getElementById("freqTitle").textContent=
+"直近"+Math.min(count,data.length)+"回の出現頻度";
+
+counts.forEach((v,i)=>{
+const row=document.createElement("div");
+row.style.cssText="display:flex;align-items:center;gap:10px;margin:9px 0;";
+
+const digit=document.createElement("strong");
+digit.textContent=i;
+digit.style.cssText="width:30px;text-align:center;padding:6px;border-radius:6px;background:"+(v===0?"#FFF0B3":"#EEEEEE");
+
+const track=document.createElement("div");
+track.style.cssText="flex:1;background:#EEEEEE;height:18px;border-radius:5px;overflow:hidden;";
+
+const bar=document.createElement("div");
+bar.style.cssText="height:100%;border-radius:5px;width:"+(v/max*100)+"%;background:"+(v===max?"#39866B":"#91B6DD");
+
+const label=document.createElement("span");
+label.textContent=v+"回";
+label.style.cssText="width:48px;text-align:right;font-size:14px;";
+
+track.appendChild(bar);
+row.append(digit,track,label);
+bars.appendChild(row);
+});
+}
+
+document.getElementById("colorKind").addEventListener("change",freqRender);
+document.getElementById("labCount").addEventListener("change",freqRender);
+
+const csv=document.getElementById("labCsv");
+const oldImport=csv.onchange;
+csv.onchange=async function(e){
+await oldImport.call(this,e);
+freqRender();
+};
+
+document.querySelector("header small").textContent="商品開発版 Ver.0.7";
+freqRender();
+})();
+</script>
+
 </body>
 </html>
