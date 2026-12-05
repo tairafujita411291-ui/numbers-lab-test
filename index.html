@@ -767,5 +767,151 @@ motionRender();
 })();
 </script>
 
+<script>
+(function(){
+const key="numbersLabData05";
+const panel=document.createElement("section");
+panel.style.cssText="background:white;color:#1c3045;padding:16px;margin:16px 0;border-radius:16px;";
+
+panel.innerHTML=`
+<h2>当せんデータ追加</h2>
+<p>最新の抽せん結果を登録できます。</p>
+<div style="display:grid;gap:10px;">
+<label>抽せん回号</label>
+<input id="addDraw" type="text" inputmode="numeric" placeholder="7128">
+<label>抽せん日</label>
+<input id="addDate" type="date">
+<label>ナンバーズ3 当せん番号</label>
+<input id="addN3" type="text" inputmode="numeric" maxlength="3" placeholder="3桁">
+<label>ナンバーズ4 当せん番号</label>
+<input id="addN4" type="text" inputmode="numeric" maxlength="4" placeholder="4桁">
+<label>N3動数（任意）</label>
+<input id="addM3" type="text" inputmode="numeric" maxlength="3" placeholder="3桁">
+<label>N4動数（任意）</label>
+<input id="addM4" type="text" inputmode="numeric" maxlength="4" placeholder="4桁">
+<button type="button" id="addSave" style="background:#1c3045;color:white;padding:14px;border-radius:10px;">当せんデータを追加・保存</button>
+<p id="addStatus" style="font-weight:bold;"></p>
+<button type="button" id="addExport" style="background:#39866B;color:white;padding:14px;border-radius:10px;">CSVバックアップを保存</button>
+</div>
+<p style="font-size:12px;color:#666;">データはこのブラウザ内に保存されます。定期的にバックアップしてください。</p>
+`;
+
+document.getElementById("labTable").closest("section").after(panel);
+
+const el=id=>document.getElementById(id);
+
+function readData(){
+return JSON.parse(localStorage.getItem(key)||"[]");
+}
+
+function status(message,ok){
+el("addStatus").textContent=message;
+el("addStatus").style.color=ok?"#39866B":"#B42318";
+}
+
+try{
+const data=readData();
+if(data.length){
+el("addDraw").value=Number(data[0][0])+1;
+}
+}catch(e){
+status("保存データを確認してください。",false);
+}
+
+el("addSave").onclick=function(){
+const r=[
+el("addDraw").value.trim(),
+el("addDate").value,
+el("addN3").value.trim(),
+el("addN4").value.trim(),
+el("addM3").value.trim(),
+el("addM4").value.trim()
+];
+
+if(!/^[1-9]\d*$/.test(r[0])||
+!/^\d{4}-\d{2}-\d{2}$/.test(r[1])||
+!/^\d{3}$/.test(r[2])||
+!/^\d{4}$/.test(r[3])||
+!/^(?:\d{3})?$/.test(r[4])||
+!/^(?:\d{4})?$/.test(r[5])){
+status("回号・日付・数字の桁数を確認してください。",false);
+return;
+}
+
+try{
+const data=readData();
+
+if(data.some(v=>Number(v[0])===Number(r[0]))){
+status("この回号は登録済みです。",false);
+return;
+}
+
+if(data.some(v=>v[1]===r[1])){
+status("この日付は登録済みです。",false);
+return;
+}
+
+if(data.length&&(
+Number(r[0])!==Number(data[0][0])+1||
+r[1]<=data[0][1])){
+status("最新回の次の回号と日付を入力してください。",false);
+return;
+}
+
+if(!confirm("第"+r[0]+"回 N3:"+r[2]+" N4:"+r[3]+" を保存しますか？")){
+return;
+}
+
+data.push(r);
+data.sort((a,b)=>Number(b[0])-Number(a[0]));
+
+localStorage.setItem(key,JSON.stringify(data));
+
+alert("保存成功！ "+data.length+"回分のデータを登録しました。");
+location.reload();
+
+}catch(e){
+status("保存に失敗しました："+e.message,false);
+}
+};
+
+el("addExport").onclick=function(){
+try{
+const data=readData();
+
+if(!data.length){
+status("バックアップするデータがありません。",false);
+return;
+}
+
+const header="draw,date_jst,numbers3,numbers4,numbers3_movement,numbers4_movement";
+
+const sorted=[...data].sort((a,b)=>Number(a[0])-Number(b[0]));
+
+const csv=[header,...sorted.map(r=>r.join(","))].join("\n");
+
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+
+a.href=url;
+a.download="numbers_backup_"+sorted[sorted.length-1][0]+".csv";
+document.body.appendChild(a);
+a.click();
+a.remove();
+
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+status("バックアップの保存先を確認してください。",true);
+
+}catch(e){
+status("書き出しに失敗しました："+e.message,false);
+}
+};
+
+document.querySelector("header small").textContent="商品開発版 Ver.0.9";
+})();
+</script>
+
 </body>
 </html>
