@@ -441,5 +441,93 @@ render();
 })();
 </script>
 
+<script>
+(function(){
+const panel=document.createElement("section");
+panel.style.cssText="background:white;color:#1c3045;padding:16px;margin:16px 0;border-radius:16px;";
+panel.innerHTML=`
+<h2>色分け分析表</h2>
+<select id="colorKind">
+<option value="4">ナンバーズ4</option>
+<option value="3">ナンバーズ3</option>
+</select>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;font-size:12px;">
+<span style="background:#F8D7DA;padding:6px;border-radius:5px;">引っ張り</span>
+<span style="background:#D6E7FF;padding:6px;border-radius:5px;">±1スライド</span>
+<span style="background:#D4EDDA;padding:6px;border-radius:5px;">両方</span>
+<span style="background:#EEEEEE;padding:6px;border-radius:5px;">その他</span>
+</div>
+<div id="colorTable" style="overflow-x:auto;"></div>
+`;
+document.getElementById("labTable").closest("section").after(panel);
+
+function colorRender(){
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("numbersLabData05")||"[]");
+}catch(e){data=[];}
+
+const n=Number(document.getElementById("colorKind").value);
+const count=Number(document.getElementById("labCount").value);
+const area=document.getElementById("colorTable");
+area.replaceChildren();
+
+if(!data.length){
+area.textContent="先にCSVを読み込んでください。";
+return;
+}
+
+const table=document.createElement("table");
+table.style.cssText="width:100%;text-align:center;border-collapse:separate;border-spacing:4px;font-size:14px;";
+
+const head=table.insertRow();
+const labels=n===4?["回号","千","百","十","一"]:["回号","百","十","一"];
+labels.forEach(v=>{
+const th=document.createElement("th");
+th.textContent=v;
+head.appendChild(th);
+});
+
+const col=n===4?3:2;
+
+data.slice(0,count).forEach((row,i)=>{
+const tr=table.insertRow();
+tr.insertCell().textContent=row[0];
+
+const prev=data[i+1]?String(data[i+1][col]).split("").map(Number):null;
+
+String(row[col]).split("").forEach(d=>{
+const num=Number(d);
+const pull=prev&&prev.includes(num);
+const slide=prev&&prev.some(p=>Math.abs(p-num)===1);
+const td=tr.insertCell();
+
+td.textContent=d;
+td.style.cssText="padding:9px 4px;border-radius:6px;font-weight:bold;font-size:18px;color:#1c3045;";
+
+td.style.background=!prev?"#EEEEEE":
+pull&&slide?"#D4EDDA":
+pull?"#F8D7DA":
+slide?"#D6E7FF":"#EEEEEE";
+});
+});
+
+area.appendChild(table);
+}
+
+document.getElementById("colorKind").addEventListener("change",colorRender);
+document.getElementById("labCount").addEventListener("change",colorRender);
+document.getElementById("labCsv").addEventListener("change",function(){
+const file=this.files[0];
+if(file){
+file.text().then(()=>setTimeout(colorRender,100)).catch(()=>{});
+}
+});
+
+document.querySelector("header small").textContent="商品開発版 Ver.0.6";
+colorRender();
+})();
+</script>
+
 </body>
 </html>
