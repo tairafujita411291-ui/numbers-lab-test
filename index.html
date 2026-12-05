@@ -347,5 +347,99 @@ document.querySelector("header small").textContent="商品開発版 Ver.0.4";
 draw();
 })();
 </script>
+  
+<script>
+(function(){
+const panel=document.createElement("section");
+panel.style.cssText="padding:16px;margin:16px 0;border:1px solid #888;border-radius:12px;";
+panel.innerHTML=`
+<h2>過去データ分析</h2>
+<p>当せんデータ（CSV）</p>
+<input type="file" id="labCsv" accept=".csv,text/csv">
+<p id="labStatus">データ未登録</p>
+<label>表示回数</label>
+<select id="labCount">
+<option value="10">直近10回</option>
+<option value="30">直近30回</option>
+<option value="50">直近50回</option>
+<option value="100">直近100回</option>
+</select>
+<div id="labTable" style="overflow-x:auto;margin-top:12px;"></div>
+`;
+document.querySelector("header").after(panel);
+
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("numbersLabData05")||"[]");
+}catch(e){data=[];}
+
+function render(){
+const count=Number(document.getElementById("labCount").value);
+document.getElementById("labStatus").textContent=
+data.length+"回分のデータ登録済み";
+
+const area=document.getElementById("labTable");
+area.replaceChildren();
+
+const table=document.createElement("table");
+table.style.cssText="width:100%;font-size:12px;text-align:center;border-collapse:collapse;";
+const head=table.insertRow();
+["回号","日付","N3","N4","N3動数","N4動数"].forEach(v=>{
+const th=document.createElement("th");
+th.textContent=v;
+head.appendChild(th);
+});
+
+data.slice(0,count).forEach(row=>{
+const tr=table.insertRow();
+row.forEach(v=>{
+const td=tr.insertCell();
+td.textContent=v||"－";
+td.style.cssText="padding:7px 3px;border-bottom:1px solid #888;";
+});
+});
+area.appendChild(table);
+}
+
+document.getElementById("labCsv").onchange=async function(){
+const file=this.files[0];
+if(!file)return;
+try{
+const raw=(await file.text()).replace(/^\uFEFF/,"");
+const rows=raw.trim().split(/\r?\n/);
+const header=rows.shift().trim();
+if(header!=="draw,date_jst,numbers3,numbers4,numbers3_movement,numbers4_movement"){
+throw new Error("CSVの形式を確認してください");
+}
+const map=new Map();
+rows.filter(v=>v.trim()).forEach(line=>{
+const r=line.split(",").map(v=>v.trim().replace(/^"|"$/g,""));
+if(r.length!==6||
+!/^\d+$/.test(r[0])||
+!/^\d{4}-\d{2}-\d{2}$/.test(r[1])||
+!/^\d{3}$/.test(r[2])||
+!/^\d{4}$/.test(r[3])||
+!/^(?:\d{3})?$/.test(r[4])||
+!/^(?:\d{4})?$/.test(r[5])){
+throw new Error("データ形式に誤りがあります");
+}
+map.set(r[0],r);
+});
+const next=[...map.values()].sort((a,b)=>Number(b[0])-Number(a[0]));
+if(!next.length)throw new Error("データがありません");
+localStorage.setItem("numbersLabData05",JSON.stringify(next));
+data=next;
+render();
+}catch(e){
+alert("読み込み失敗："+e.message);
+}
+};
+
+document.getElementById("labCount").onchange=render;
+document.querySelector("header small").textContent="商品開発版 Ver.0.5";
+render();
+})();
+</script>
+
 </body>
 </html>
