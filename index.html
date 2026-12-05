@@ -637,5 +637,135 @@ freqRender();
 })();
 </script>
 
+<script>
+(function(){
+const colors=[
+"#EEEEEE","#D6E7FF","#F8D7DA",
+"#D4EDDA","#FFF0B3","#E6DDF5",
+"#FADDC5","#D4EBEB","#F2D9E8","#DCE4F5"
+];
+
+const panel=document.createElement("section");
+panel.style.cssText="background:white;color:#1c3045;padding:16px;margin:16px 0;border-radius:16px;";
+
+panel.innerHTML=`
+<h2>桁別動数分析</h2>
+<p id="motionTitle"></p>
+<div id="motionLegend" style="display:flex;flex-wrap:wrap;gap:5px;margin:12px 0;"></div>
+<h3>桁別動数の出現頻度</h3>
+<div id="motionFreq" style="overflow-x:auto;"></div>
+<h3>過去の動数一覧</h3>
+<div id="motionTable" style="overflow-x:auto;"></div>
+<p style="font-size:12px;color:#666;">登録済みの動数データを集計しています。</p>
+`;
+
+document.getElementById("colorTable").closest("section").after(panel);
+
+const legend=document.getElementById("motionLegend");
+
+colors.forEach((c,i)=>{
+const b=document.createElement("span");
+b.textContent=i;
+b.style.cssText="background:"+c+";color:#1c3045;padding:7px 10px;border-radius:6px;font-weight:bold;";
+legend.appendChild(b);
+});
+
+function motionRender(){
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("numbersLabData05")||"[]");
+}catch(e){data=[];}
+
+const n=Number(document.getElementById("colorKind").value);
+const count=Number(document.getElementById("labCount").value);
+const col=n===4?5:4;
+const labels=n===4?["千","百","十","一"]:["百","十","一"];
+
+const rows=data.filter(r=>
+typeof r[col]==="string"&&
+r[col].length===n&&
+/^\d+$/.test(r[col])
+).slice(0,count);
+
+const area=document.getElementById("motionTable");
+const freq=document.getElementById("motionFreq");
+
+area.replaceChildren();
+freq.replaceChildren();
+
+document.getElementById("motionTitle").textContent=
+"ナンバーズ"+n+"・直近"+rows.length+"回の動数";
+
+if(!rows.length){
+area.textContent="動数データがありません。";
+return;
+}
+
+const counts=Array.from({length:n},()=>Array(10).fill(0));
+
+function makeTable(target,headers){
+const table=document.createElement("table");
+table.style.cssText="width:100%;text-align:center;border-collapse:separate;border-spacing:4px;font-size:14px;";
+
+const head=table.insertRow();
+headers.forEach(v=>{
+const th=document.createElement("th");
+th.textContent=v;
+head.appendChild(th);
+});
+
+target.appendChild(table);
+return table;
+}
+
+const table=makeTable(area,["回号",...labels]);
+
+rows.forEach(r=>{
+const tr=table.insertRow();
+tr.insertCell().textContent=r[0];
+
+r[col].split("").forEach((d,i)=>{
+counts[i][Number(d)]++;
+
+const td=tr.insertCell();
+td.textContent=d;
+td.style.cssText="background:"+colors[Number(d)]+";color:#1c3045;padding:9px 4px;border-radius:6px;font-weight:bold;font-size:18px;";
+});
+});
+
+const ft=makeTable(freq,["動数",...labels]);
+
+for(let d=0;d<10;d++){
+const tr=ft.insertRow();
+const first=tr.insertCell();
+first.textContent=d;
+first.style.cssText="background:"+colors[d]+";border-radius:6px;padding:8px;font-weight:bold;";
+
+counts.forEach(c=>{
+const td=tr.insertCell();
+td.textContent=c[d];
+td.style.cssText="padding:8px;border-radius:6px;color:#1c3045;background:"+
+(c[d]===0?"#FFF0B3":
+c[d]===Math.max(...c)?"#D4EDDA":"#F4F4F4");
+});
+}
+}
+
+document.getElementById("colorKind").addEventListener("change",motionRender);
+document.getElementById("labCount").addEventListener("change",motionRender);
+
+const csv=document.getElementById("labCsv");
+const oldImport=csv.onchange;
+
+csv.onchange=async function(e){
+await oldImport.call(this,e);
+motionRender();
+};
+
+document.querySelector("header small").textContent="商品開発版 Ver.0.8";
+motionRender();
+})();
+</script>
+
 </body>
 </html>
