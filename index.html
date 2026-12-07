@@ -911,6 +911,38 @@ status("書き出しに失敗しました："+e.message,false);
 };
 
 document.querySelector("header small").textContent="商品開発版 Ver.0.9";
+  function autoMovement(){
+  const data=readData();
+  if(!data.length)return;
+
+  const prev=data[0];
+
+  function calc(oldNum,newNum,factors){
+    oldNum=String(oldNum);
+    newNum=String(newNum);
+
+    if(oldNum.length!==factors.length)return "";
+    if(newNum.length!==factors.length)return "";
+    if(!/^\d+$/.test(oldNum))return "";
+    if(!/^\d+$/.test(newNum))return "";
+
+    return factors.map((f,i)=>
+      ((Number(newNum[i])-Number(oldNum[i]))*f%10+10)%10
+    ).join("");
+  }
+
+  el("addM3").value=calc(
+    prev[2],el("addN3").value,[9,3,1]
+  );
+
+  el("addM4").value=calc(
+    prev[3],el("addN4").value,[3,9,3,1]
+  );
+}
+
+["addN3","addN4"].forEach(id=>{
+  el(id).addEventListener("input",autoMovement);
+});
 })();
 </script>
 
