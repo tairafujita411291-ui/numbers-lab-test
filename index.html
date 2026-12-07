@@ -801,8 +801,9 @@ document.getElementById("labTable").closest("section").after(panel);
 const el=id=>document.getElementById(id);
 
 function readData(){
-return JSON.parse(localStorage.getItem(key)||"[]");
+return JSON.parse(localStorage.getItem(key)||"[]").sort((a,b)=>Number(b[0])-Number(a[0]));
 }
+
 
 function status(message,ok){
 el("addStatus").textContent=message;
