@@ -308,8 +308,16 @@ title.textContent=names[i];
 area.appendChild(title);
 const wheel=document.createElement("div");
 wheel.style.cssText="position:relative;width:220px;height:220px;margin:12px auto;border:2px solid #bccbd4;border-radius:50%;background:#edf2f5";
-digits.forEach((d,j)=>{
-const a=(j*36-90)*Math.PI/180;
+const order=[
+  "0369258147",
+  "0123456789",
+  "0741852963",
+  "0987654321"
+][4-pools.length+i];
+
+order.split("").forEach((v,j)=>{
+const d=digits[Number(v)];
+const a=(j*36-108)*Math.PI/180;
 const b=document.createElement("button");
 b.textContent=d;
 b.className="digit "+(pool.includes(d)?"active":"");
