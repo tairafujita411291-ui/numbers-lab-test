@@ -297,7 +297,7 @@ historyView();
 const panel=document.createElement("section");
 panel.innerHTML='<h2>風車盤</h2><p>数字をタップして候補を選択</p><div id="wheelArea"></div>';
 $("zones").before(panel);
-
+const motionCandidates={};
 function wheels(){
 const latest=window.getLatestNumbers?.();
 const previous=String(latest?.[pools.length===4?3:2]??"").slice(-pools.length);
@@ -308,6 +308,20 @@ pools.forEach((pool,i)=>{
 const title=document.createElement("h3");
 title.textContent=names[i];
 area.appendChild(title);
+const motionKey=pools.length+"-"+i;
+const motionInput=document.createElement("input");
+motionInput.type="text";
+motionInput.inputMode="numeric";
+motionInput.placeholder="動数候補（例：269）";
+motionInput.maxLength=10;
+motionInput.value=motionCandidates[motionKey]||"";
+motionInput.oninput=()=>{
+  motionInput.value=motionInput.value.replace(/[^0-9]/g,"");
+  motionCandidates[motionKey]=motionInput.value;
+};
+motionInput.onchange=()=>draw();
+area.appendChild(motionInput);
+  
 const wheel=document.createElement("div");
 wheel.style.cssText="position:relative;width:220px;height:220px;margin:12px auto;border:2px solid #bccbd4;border-radius:50%;background:#edf2f5";
 const order=[
@@ -365,8 +379,7 @@ b.style.cssText="position:absolute;width:38px;height:38px;padding:0;border-radiu
 b.style.outline="3px solid #e53935";
 b.style.outlineOffset="2px";
   }
-  const motionTest=["2","9","5","0"];
-if(motionTest[i+4-pools.length]===String(d)){
+if((motionCandidates[motionKey]||"").includes(String(d))){
   b.style.boxShadow="inset 0 0 0 3px #2196f3";
 }
 b.onclick=()=>{
