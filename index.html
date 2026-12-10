@@ -299,6 +299,8 @@ panel.innerHTML='<h2>風車盤</h2><p>数字をタップして候補を選択</p
 $("zones").before(panel);
 
 function wheels(){
+const latest=window.getLatestNumbers?.();
+const previous=String(latest?.[pools.length===4?3:2]??"").slice(-pools.length);
 const area=$("wheelArea");
 area.textContent="";
 const names=["千の位","百の位","十の位","一の位"].slice(4-pools.length);
@@ -359,6 +361,10 @@ const b=document.createElement("button");
 b.textContent=d;
 b.className="digit "+(pool.includes(d)?"active":"");
 b.style.cssText="position:absolute;width:38px;height:38px;padding:0;border-radius:50%;left:"+(89+85*Math.cos(a))+"px;top:"+(89+85*Math.sin(a))+"px";
+  if(previous[i]===String(d)){
+b.style.outline="3px solid #e53935";
+b.style.outlineOffset="2px";
+  }
 b.onclick=()=>{
 pools[i]=pool.includes(d)?pool.filter(x=>x!==d):[...pool,d];
 draw();
