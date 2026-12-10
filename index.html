@@ -314,6 +314,32 @@ const order=[
   "0741852963",
   "0987654321"
 ][4-pools.length+i];
+const zoneBar=document.createElement("div");
+zoneBar.style.cssText="display:flex;gap:6px;justify-content:center;margin:10px 0;";
+
+["A","B","C","D","E"].forEach((z,k)=>{
+const members=[-1,0,1].map(offset=>
+digits[Number(order[(k*2+offset+10)%10])]
+);
+
+const active=members.every(d=>pool.includes(d));
+const btn=document.createElement("button");
+btn.type="button";
+btn.textContent=z;
+btn.className="digit "+(active?"active":"");
+btn.style.cssText="flex:1;padding:10px 0;";
+
+btn.onclick=()=>{
+pools[i]=active?
+pool.filter(d=>!members.includes(d)):
+[...new Set([...pool,...members])];
+draw();
+};
+
+zoneBar.appendChild(btn);
+});
+
+area.appendChild(zoneBar);
 
 order.split("").forEach((v,j)=>{
 const d=digits[Number(v)];
