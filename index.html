@@ -317,12 +317,15 @@ const order=[
 const zoneBar=document.createElement("div");
 zoneBar.style.cssText="display:flex;gap:6px;justify-content:center;margin:10px 0;";
 
-["A","B","C","D","E"].forEach((z,k)=>{
-const members=[-1,0,1].map(offset=>
+const zoneMembers=["A","B","C","D","E"].map((z,k)=>
+[-1,0,1].map(offset=>
 digits[Number(order[(k*2+offset+10)%10])]
-);
+));
 
+["A","B","C","D","E"].forEach((z,k)=>{
+const members=zoneMembers[k];
 const active=members.every(d=>pool.includes(d));
+
 const btn=document.createElement("button");
 btn.type="button";
 btn.textContent=z;
@@ -330,9 +333,17 @@ btn.className="digit "+(active?"active":"");
 btn.style.cssText="flex:1;padding:10px 0;";
 
 btn.onclick=()=>{
-pools[i]=active?
-pool.filter(d=>!members.includes(d)):
-[...new Set([...pool,...members])];
+if(active){
+const keep=zoneMembers.filter((m,j)=>
+j!==k&&m.every(d=>pool.includes(d))
+).flat();
+
+pools[i]=pool.filter(d=>
+!members.includes(d)||keep.includes(d)
+);
+}else{
+pools[i]=[...new Set([...pool,...members])];
+}
 draw();
 };
 
