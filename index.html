@@ -399,9 +399,15 @@ b.style.cssText="position:absolute;width:38px;height:38px;padding:0;border-radiu
   if(previous[i]===String(d)){
 b.style.outline="3px solid #e53935";
 b.style.outlineOffset="2px";
+  }const factor=[3,9,7,1][i+4-pools.length];
+const moves=motionCandidates[motionKey]||"";
+
+if(/^\d$/.test(previous[i]||"")){
+  const movement=((Number(d)-Number(previous[i]))*factor%10+10)%10;
+
+  if(moves.includes(String(movement))){
+    b.style.boxShadow="inset 0 0 0 3px #2196f3";
   }
-if((motionCandidates[motionKey]||"").includes(String(d))){
-  b.style.boxShadow="inset 0 0 0 3px #2196f3";
 }
 b.onclick=()=>{
 pools[i]=pool.includes(d)?pool.filter(x=>x!==d):[...pool,d];
