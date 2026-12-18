@@ -308,6 +308,27 @@ pools.forEach((pool,i)=>{
 const title=document.createElement("h3");
 title.textContent=names[i];
 area.appendChild(title);
+  const freq=window.getMotionFrequency?.()?.[i];
+
+if(pools.length===4 && freq && freq.some(n=>n>0)){
+  const label=document.createElement("div");
+  label.textContent="直近10回の動数頻度";
+  label.style.cssText="font-size:13px;margin:8px 0;";
+  area.appendChild(label);
+
+  const bar=document.createElement("div");
+  bar.style.cssText="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:10px;";
+
+  freq.forEach((n,k)=>{
+    const cell=document.createElement("div");
+    cell.style.cssText="text-align:center;font-size:12px;color:#243447;";
+    const color=n===0?"#dbeafe":n===1?"#dcfce7":"#fed7aa";
+    cell.innerHTML=k+'<div style="background:'+color+';padding:5px 0;border-radius:5px;">'+n+'</div>';
+    bar.appendChild(cell);
+  });
+
+  area.appendChild(bar);
+}
 const motionKey=pools.length+"-"+i;
 const motionInput=document.createElement("input");
 motionInput.type="text";
