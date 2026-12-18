@@ -335,13 +335,18 @@ if(selected.includes(String(k))){
 }
 
 cell.onclick=()=>{
-  const current=motionCandidates[key]||"";
+  const selected=new Set(
+    (motionCandidates[key]||"").split("")
+  );
   const digit=String(k);
 
-  motionCandidates[key]=current.includes(digit)
-    ?current.split(digit).join("")
-    :current+digit;
+  if(selected.has(digit)){
+    selected.delete(digit);
+  }else{
+    selected.add(digit);
+  }
 
+  motionCandidates[key]=[...selected].sort().join("");
   draw();
 };
     bar.appendChild(cell);
