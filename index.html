@@ -1015,6 +1015,21 @@ document.querySelector("header small").textContent="商品開発版 Ver.0.9";
   window.getRecentMovements=()=>{
   return readData().slice(0,10);
 };
+  window.getMotionFrequency=()=>{
+  const rows=window.getRecentMovements();
+  const counts=Array.from({length:4},()=>Array(10).fill(0));
+
+  rows.forEach(row=>{
+    const m=String(row[5]??"");
+    if(!/^\d{4}$/.test(m))return;
+
+    m.split("").forEach((v,i)=>{
+      counts[i][Number(v)]++;
+    });
+  });
+
+  return counts;
+};
   draw();
 })();
 </script>
