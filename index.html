@@ -324,6 +324,26 @@ if(pools.length===4 && freq && freq.some(n=>n>0)){
     cell.style.cssText="text-align:center;font-size:12px;color:#243447;";
     const color=n===0?"#dbeafe":n===1?"#dcfce7":"#fed7aa";
     cell.innerHTML=k+'<div style="background:'+color+';padding:5px 0;border-radius:5px;">'+n+'</div>';
+    const key=pools.length+"-"+i;
+const selected=motionCandidates[key]||"";
+
+cell.style.cursor="pointer";
+
+if(selected.includes(String(k))){
+  cell.style.outline="2px solid #2196f3";
+  cell.style.borderRadius="5px";
+}
+
+cell.onclick=()=>{
+  const current=motionCandidates[key]||"";
+  const digit=String(k);
+
+  motionCandidates[key]=current.includes(digit)
+    ?current.split(digit).join("")
+    :current+digit;
+
+  draw();
+};
     bar.appendChild(cell);
   });
 
