@@ -431,7 +431,9 @@ if(/^\d$/.test(previous[i]||"")){
   const movement=((Number(d)-Number(previous[i]))*factor%10+10)%10;
 
   if(moves.includes(String(movement))){
-    b.style.boxShadow="inset 0 0 0 3px #2196f3";
+      b.style.boxShadow=pool.includes(d)
+  ?"inset 0 0 0 3px #22c55e"
+  :"inset 0 0 0 3px #2196f3";
   }
 }
 b.onclick=()=>{
