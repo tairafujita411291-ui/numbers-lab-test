@@ -1012,6 +1012,9 @@ document.querySelector("header small").textContent="商品開発版 Ver.0.9";
 ["addN3","addN4"].forEach(id=>{
   el(id).addEventListener("input",autoMovement);
 });
+  window.getRecentMovements=()=>{
+  return readData().slice(0,10);
+};
   draw();
 })();
 </script>
